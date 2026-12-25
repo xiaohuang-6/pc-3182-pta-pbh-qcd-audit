@@ -1,0 +1,31 @@
+Copyright (c) 2026 Xiao Huang (xiaohuang-6)
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+---
+Third-party data notices:
+- Text, proofs, and derived data tables in this repository are licensed under CC BY 4.0.
+- archive/ contains the original PC-003182 benchmark problem.json, README.md, solve.cpp,
+  and lossless gzipped results_0..3.json.gz (run.sbatch and 0-byte Slurm logs omitted).
+- data/ng15_hd14_kde.npz is a 14-frequency, 1001-point downsampled subset of the official
+  NANOGrav 15-Year Dataset free-spectrum KDE (30f_fs{hd}_ceffyl, DOI 10.5281/zenodo.21844115),
+  licensed under CC BY 4.0.
+- data/pbh_constraints/*.dat are copied unmodified from vianvask/PBHconstraints
+  (accompanying Carr, Iovino, Perna, Vaskonen, Veermae, arXiv:2601.06024v2),
+  licensed under the MIT License (see data/pbh_constraints/LICENSE).
+- The thermodynamic knots in solve_fixed.cpp.gz come from Table S2 of Borsanyi et al.,
+  Nature 539, 69 (2016), arXiv:1606.07494.
+- QCD-crossover SIGW cross-checks reported in summary.json and proof.md were evaluated
+  externally against the published data table kernels_ng15.npz of Franciolini, Pritchard,
+  and Tada (arXiv:2609.29078v1, https://github.com/gfranciolini/QCD-SIGW); no code from
+  that repository is copied into this Apache-2.0 codebase.

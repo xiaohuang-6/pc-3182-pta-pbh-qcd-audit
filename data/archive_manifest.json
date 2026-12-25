@@ -1,0 +1,56 @@
+{
+  "problem": "PC-003182",
+  "redacted_omitted": [
+    "run.sbatch (cluster account/path metadata omitted)",
+    "pack-*.out/err (0-byte Slurm logs)"
+  ],
+  "files": [
+    {
+      "archive_path": "archive/solve.cpp",
+      "bytes": 1990,
+      "sha256": "81944d16cfeca373044259dc834995463d13ddaeeec884a7e976a2b3e7b92e77"
+    },
+    {
+      "archive_path": "archive/README.md",
+      "bytes": 866,
+      "sha256": "998089be0469d826b3fd59780807bc3f7b910c3500d661c2ea08b96a782f42ba"
+    },
+    {
+      "archive_path": "archive/problem.json",
+      "bytes": 3467,
+      "sha256": "c1037778004f996de5b0c22da983354e4aa8a2b1830e1d730e67474cea852b98"
+    },
+    {
+      "archive_path": "archive/results_0.json.gz",
+      "original_name": "results_0.json",
+      "original_bytes": 827330,
+      "original_sha256": "040a5f56bfe17151043e6eade02de2f13af194028b4486687cc0af5a80d415ce",
+      "compressed_bytes": 349376,
+      "compressed_sha256": "d05f632be39518692929917b2f3803b31502c5f1f2e9f0abc53318c6fee24853"
+    },
+    {
+      "archive_path": "archive/results_1.json.gz",
+      "original_name": "results_1.json",
+      "original_bytes": 816577,
+      "original_sha256": "45dc1edba98581f6ff4983eaa9ecb835bfe04a5e9fed9b1c10f3c8972c8e5980",
+      "compressed_bytes": 347561,
+      "compressed_sha256": "feb29cc5dcc757217177812c421639db7d6fbc5a9d3c2f5ee875af4edb7d4254"
+    },
+    {
+      "archive_path": "archive/results_2.json.gz",
+      "original_name": "results_2.json",
+      "original_bytes": 822871,
+      "original_sha256": "7323c90a7e84ccd674d2adc23aee0c62391ea8c72bd675c46a14ba5bda6059b8",
+      "compressed_bytes": 348335,
+      "compressed_sha256": "7f08d9e4e0158f0f006db25c227172bf98b1c3f6cd24b836ed5fb291c361307d"
+    },
+    {
+      "archive_path": "archive/results_3.json.gz",
+      "original_name": "results_3.json",
+      "original_bytes": 796604,
+      "original_sha256": "6d9702a6a5b9e8387ab984f2c06d1e6bf0121870bd491747d60d444a662b3ca4",
+      "compressed_bytes": 345569,
+      "compressed_sha256": "bd17a9e3ad2d0dc237eb30e86b1923e0130d492f36881319acdb0e65d1435b2a"
+    }
+  ]
+}

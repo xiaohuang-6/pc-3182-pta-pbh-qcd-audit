@@ -1,0 +1,78 @@
+{
+  "id": "PC-003182",
+  "no": 3182,
+  "title": "Can the scalar perturbations behind a nanohertz background also make primordial black hole dark matter?",
+  "summary": "Can density ripples that might explain the nanohertz gravitational-wave background also form primordial black holes making up dark matter, within observational limits?",
+  "statement": "Suppose that the nanohertz gravitational-wave background measured by pulsar timing arrays is produced at second order by Gaussian primordial curvature perturbations. Take their dimensionless power spectrum to have a single log-normal bump, with free amplitude, central comoving wavenumber and width. When the enhanced modes enter the horizon, they source gravitational waves and sufficiently large overdensities can collapse into primordial black holes. Which, if any, of the bump parameters that fit the timing data also give a black-hole mass distribution consistent with the total dark matter density, microlensing limits and ground-based gravitational-wave bounds on mergers? Determine the allowed fraction of present-day dark matter in these black holes if a compatible region survives. The comparison needs to account for the change in the equation of state around the quantum chromodynamics (QCD) crossover and for uncertainty in translating curvature peaks into collapsing density profiles.",
+  "field": "cosmology",
+  "sub": "dark-matter",
+  "also": [
+    "gravitation",
+    "astrophysics"
+  ],
+  "tags": [
+    "pulsar timing arrays",
+    "scalar-induced gravitational waves",
+    "primordial black holes",
+    "QCD crossover",
+    "joint inference"
+  ],
+  "type": "computational_prediction",
+  "status": "partially_resolved",
+  "recently_solved": false,
+  "year": 2025,
+  "evidence": "E3",
+  "tier": "research_frontier",
+  "checked": "2026-12-05",
+  "sources": [
+    {
+      "venue": "Annual Review of Astronomy and Astrophysics",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2512.18822",
+      "role": "posed"
+    },
+    {
+      "venue": "Physical Review Letters",
+      "year": 2023,
+      "url": "https://arxiv.org/abs/2306.17149",
+      "role": "progress"
+    },
+    {
+      "venue": "Physical Review Letters",
+      "year": 2023,
+      "url": "https://arxiv.org/abs/2307.02399",
+      "role": "progress"
+    },
+    {
+      "venue": "Physical Review D 109, 023522 (2024)",
+      "year": 2023,
+      "url": "https://arxiv.org/abs/2308.08546",
+      "role": "progress"
+    },
+    {
+      "venue": "arXiv preprint",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2609.29078",
+      "role": "restated as open"
+    },
+    {
+      "venue": "La Rivista del Nuovo Cimento",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2601.06024",
+      "role": "survey"
+    }
+  ],
+  "verification": "expert",
+  "still_open": "Which, if any, of the bump parameters that fit the timing data also give a black-hole mass distribution consistent with the total dark matter density, microlensing limits and ground-based gravitational-wave bounds on mergers?",
+  "still_open_source": {
+    "url": "https://arxiv.org/abs/2609.29078",
+    "locator": "Sec. VI, Conclusions"
+  },
+  "settled": [
+    {
+      "text": "Third-order tensor terms and CMB plus BAO improve compatibility with f_PBH ≤ 1 for a delta-function bump. The study leaves the finite-width calculation and other abundance limits outside that result.",
+      "url": "https://arxiv.org/abs/2603.05191",
+      "locator": ""
+    }
+  ]
+}
