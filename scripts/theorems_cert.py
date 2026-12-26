@@ -247,36 +247,138 @@ def cert_theorem2():
                 tot += h * wi * fn(c + h * float(xi))
         return tot
 
-    def eval_ln_exact(k_ks, Delta, n_t=12, n_gl=24):
-        mp.mp.dps = 25
+    def eval_ln_exact(k_ks, Delta, n_t_peak=32, n_gl_t=28, n_gl_s=28, n_sigma=9.0):
+        """High-accuracy resonance-clustered 2D Gauss-Legendre Kohri-Terada RD integral."""
+        gn_t, gw_t = np.polynomial.legendre.leggauss(n_gl_t)
+        gn_s, gw_s = np.polynomial.legendre.leggauss(n_gl_s)
+        s3 = math.sqrt(3.0)
+        tp = (2.0 / k_ks) * math.exp(-1.5 * Delta * Delta)
+        t_lo = max(1.0, tp * math.exp(-n_sigma * Delta))
+        t_hi = max(t_lo * 1.1, tp * math.exp(n_sigma * Delta))
 
-        def P_ln(q_ks):
-            return mp.exp(-mp.log(q_ks) ** 2 / (2 * Delta**2)) / (mp.sqrt(2 * mp.pi) * Delta)
+        brks = [1.0, s3]
+        for e in (1e-10, 1e-8, 1e-6, 1e-4, 1e-3, 1e-2, 5e-2, 0.2, 0.5):
+            for sgn in (-1.0, 1.0):
+                v = s3 + sgn * e
+                if 1.0 < v < max(100.0, t_hi * 1.2):
+                    brks.append(v)
+        for v in (1.1, 1.3, 1.5, 2.2, 3.0, 5.0, 10.0, 25.0):
+            if 1.0 < v < t_hi:
+                brks.append(v)
+        for i in range(n_t_peak + 1):
+            brks.append(t_lo * (t_hi / t_lo) ** (i / float(n_t_peak)))
+        tk_exact = 2.0 / k_ks
+        if 1.0 < tk_exact < t_hi * 2.0:
+            for off in (-1.5, -0.5, 0.0, 0.5, 1.5):
+                v = tk_exact + off * max(0.05, min(1.0, 2.0 * Delta * tk_exact))
+                if v > 1.0:
+                    brks.append(v)
+        brks.sort()
+        ub = [brks[0]]
+        for v in brks[1:]:
+            if v - ub[-1] > 1e-12 * max(1.0, v):
+                ub.append(v)
 
-        def int_t(t):
-            # Cluster s panels if Delta / k_ks is small (narrow regime where ln(u/v) cuts off s)
-            s_max_eff = min(1.0, max(1e-4, 8.0 * Delta / max(k_ks, 1e-12) * math.exp(1.5 * Delta**2)))
-            s_panels = [(0, 1)] if s_max_eff >= 0.8 else [(0, s_max_eff * 0.25), (s_max_eff * 0.25, s_max_eff), (s_max_eff, 1)]
-            return _gl_quad_n(
-                lambda sv: ((t * t - 1) * (1 - sv * sv) / (t * t - sv * sv)) ** 2
-                * I2_RD_KT(t, sv)
-                * P_ln(k_ks * (t - sv) / 2)
-                * P_ln(k_ks * (t + sv) / 2),
-                s_panels,
-                n_gl=n_gl,
-            )
+        norm_p = 1.0 / (2.0 * math.pi * Delta * Delta)
+        inv_2d2 = 0.5 / (Delta * Delta)
+        total = 0.0
 
-        t0 = 2 / k_ks
-        tp = t0 * mp.exp(-1.5 * Delta**2)
-        _lo = max(1.0, float(tp * mp.exp(-6 * Delta)))
-        _hi = float(tp * mp.exp(6 * Delta))
-        _brk = [_lo * (_hi / _lo) ** (i / float(n_t)) for i in range(n_t + 1)]
-        val = (mp.mpf(4) / 24) * _gl_quad_n(int_t, list(zip(_brk[:-1], _brk[1:])), n_gl=n_gl)
+        for t0, t1 in zip(ub[:-1], ub[1:]):
+            ct = 0.5 * (t0 + t1)
+            ht = 0.5 * (t1 - t0)
+            ts = ct + ht * gn_t
+            wts = ht * gw_t
+            for t_v, wt_t in zip(ts, wts):
+                sb = [0.0, 1.0]
+                s_v = t_v - tk_exact
+                s_u = tk_exact - t_v
+                s_w = max(1e-6, Delta * max(0.5, tk_exact))
+                if 0.0 < s_v < 1.0:
+                    sb.append(s_v)
+                    for m in (-4.0, -1.5, -0.5, 0.5, 1.5, 4.0):
+                        sv0 = s_v + m * s_w
+                        if 0.0 < sv0 < 1.0:
+                            sb.append(sv0)
+                if 0.0 < s_u < 1.0:
+                    sb.append(s_u)
+                    for m in (-4.0, -1.5, -0.5, 0.5, 1.5, 4.0):
+                        su0 = s_u + m * s_w
+                        if 0.0 < su0 < 1.0:
+                            sb.append(su0)
+                s_eff = 6.0 * Delta * t_v
+                if 1e-5 < s_eff < 0.8:
+                    sb.extend([0.1 * s_eff, 0.3 * s_eff, s_eff])
+                sb = sorted(set(sb))
+                s_all = []
+                w_all = []
+                for s0, s1 in zip(sb[:-1], sb[1:]):
+                    if s1 - s0 < 1e-14:
+                        continue
+                    cs = 0.5 * (s0 + s1)
+                    hs = 0.5 * (s1 - s0)
+                    s_all.append(cs + hs * gn_s)
+                    w_all.append(hs * gw_s)
+                sv = np.concatenate(s_all)
+                ws = np.concatenate(w_all)
+                u = 0.5 * (t_v + sv)
+                v = 0.5 * (t_v - sv)
+                arg = -(np.log(u * k_ks) ** 2 + np.log(v * k_ks) ** 2) * inv_2d2
+                mask = arg > -200.0
+                if not np.any(mask):
+                    continue
+                sv = sv[mask]
+                ws = ws[mask]
+                arg = arg[mask]
+                t2 = t_v * t_v
+                s2 = sv * sv
+                d = t2 - s2
+                a = s2 + t2 - 6.0
+                W = ((t2 - 1.0) * (1.0 - s2) / d) ** 2
+                term1 = (0.25 * math.pi * math.pi * a * a) if t_v > s3 else 0.0
+                lg = math.log(abs(t2 - 3.0)) - np.log(3.0 - s2)
+                term2 = (d - 0.5 * a * lg) ** 2
+                I2 = 288.0 * a * a / (d ** 6) * (term1 + term2)
+                total += float(wt_t) * float(np.sum(ws * W * I2 * np.exp(arg) * norm_p))
+        return (4.0 / 24.0) * total
+
+    def eval_ln_exact_mp(k_ks, Delta, dps=35):
+        mp.mp.dps = dps
+        k = mp.mpf(str(k_ks))
+        D = mp.mpf(str(Delta))
+        s3 = mp.sqrt(3)
+        tp = (2 / k) * mp.exp(-mp.mpf(3) * D**2 / 2)
+        t_hi = tp * mp.exp(8 * D)
+        norm_p = 1 / (2 * mp.pi * D**2)
+
+        def s_int(t_v):
+            t2 = t_v * t_v
+
+            def f_s(sv):
+                s2 = sv * sv
+                d = t2 - s2
+                a = s2 + t2 - 6
+                W = ((t2 - 1) * (1 - s2) / d) ** 2
+                term1 = (mp.pi**2 / 4) * a * a if t_v > s3 else mp.mpf(0)
+                term2 = (d - mp.mpf("0.5") * a * mp.log(abs((t2 - 3) / (3 - s2)))) ** 2
+                I2 = 288 * a * a / (d**6) * (term1 + term2)
+                u = (t_v + sv) / 2
+                v = (t_v - sv) / 2
+                arg = -(mp.log(u * k) ** 2 + mp.log(v * k) ** 2) / (2 * D**2)
+                return W * I2 * mp.exp(arg) * norm_p
+
+            return mp.quad(f_s, [0, 1])
+
+        pts = sorted(set([mp.mpf(1), s3 - mp.mpf("1e-3"), s3, s3 + mp.mpf("1e-3"), mp.mpf(2)]))
+        val = mp.quad(s_int, pts)
+        y_lo = mp.log(2)
+        y_hi = mp.log(t_hi)
+        y_mid = max(y_lo, mp.log(tp))
+        val += mp.quad(lambda y: mp.exp(y) * s_int(mp.exp(y)), sorted(set([y_lo, y_mid, y_hi])))
         mp.mp.dps = 80
-        return val
+        return (mp.mpf(4) / 24) * val
 
     def check_ln_ir(k_ks, Delta):
-        om_exact = eval_ln_exact(k_ks, Delta)
+        om_exact = mp.mpf(repr(eval_ln_exact(k_ks, Delta)))
         pref = mp.mpf(2) / (5 * mp.sqrt(mp.pi) * Delta) * mp.exp(mp.mpf(9) * Delta**2 / 4) * (k_ks**3)
         L = mp.log(3 * k_ks**2 / 4) + 2 + 3 * Delta**2 + delta1
         om_thm2 = pref * (mp.pi**2 + 2 * Delta**2 + L**2 + delta2)
@@ -293,47 +395,130 @@ def cert_theorem2():
 
     ir_checks = [check_ln_ir(1e-3, 0.2), check_ln_ir(1e-2, 0.2), check_ln_ir(1e-3, 0.4)]
 
-    # Monochromatic (Delta = 0) exact RD spectrum & IR logarithmic slope (scales as k^2 ln^2 k, n_GW < 2!)
+    # Exact SymPy O(1/t^2) subleading expansion of the RD Kohri-Terada kernel
+    ui = sp.Symbol("ui", positive=True)
+    Ls = sp.Symbol("L", real=True)
+    pref_fac = sp.series((1 - ui**2) ** 2 * (1 + (s**2 - 6) * ui**2) ** 2 / (1 - s**2 * ui**2) ** 6, ui, 0, 4).removeO()
+    A_fac = 1 + (s**2 - 6) * ui**2
+    br_im = sp.pi**2 * A_fac**2
+    ln_corr = sp.series(sp.log(1 - 3 * ui**2), ui, 0, 4).removeO()
+    re_expr = sp.expand(2 * (1 - s**2 * ui**2) + A_fac * (Ls - 2 - ln_corr))
+    tot_ker = sp.series(pref_fac * (br_im + sp.series(re_expr**2, ui, 0, 4).removeO()), ui, 0, 4).removeO()
+    assert sp.simplify(tot_ker.subs(ui, 0) - (Ls**2 + sp.pi**2)) == 0
+    c2_expr = sp.simplify(sp.diff(tot_ker, ui, 2).subs(ui, 0) / 2)
+    w_s = sp.Rational(15, 8) * (1 - s**2) ** 2
+    s2_avg = sp.integrate(w_s * s**2, (s, 0, 1))
+    assert s2_avg == sp.Rational(1, 7)
+    c2_L2 = sp.simplify(sp.integrate(w_s * sp.expand(c2_expr).coeff(Ls, 2), (s, 0, 1)))
+    c2_L1 = sp.simplify(sp.integrate(w_s * sp.expand(c2_expr).coeff(Ls, 1), (s, 0, 1)))
+    c2_L0 = sp.simplify(sp.integrate(w_s * sp.expand(c2_expr).coeff(Ls, 0), (s, 0, 1)))
+    assert c2_L2 == sp.Rational(-172, 7)
+    assert c2_L1 == sp.Rational(202, 7)
+    assert sp.simplify(c2_L0 - sp.Rational(-172, 7) * sp.pi**2) == 0
+
+    # Monochromatic (Delta = 0) exact RD spectrum & IR logarithmic slope (scales as k^2 ln^2 k, n_GW < 2)
     mono_slopes = []
     eps_d = 1e-6
     for x in [0.1, 0.05, 0.01, 0.001, 1e-4, 1e-6]:
         n_ex = (math.log(omega_mono_rd_over_cgOmrA2(x * (1 + eps_d))) - math.log(omega_mono_rd_over_cgOmrA2(x * (1 - eps_d)))) / (2 * eps_d)
+        n_h2 = (math.log(omega_mono_rd_over_cgOmrA2(x * (1 + 0.5 * eps_d))) - math.log(omega_mono_rd_over_cgOmrA2(x * (1 - 0.5 * eps_d)))) / eps_d
         L_m = math.log(3 * x * x / 4) + 2
         n_asym = 2.0 + 4.0 * L_m / (L_m * L_m + math.pi**2)
         mono_slopes.append({
             "k_over_ks": x,
             "n_GW_exact_mono": round(n_ex, 6),
+            "fd_err_est": float(f"{abs(n_ex - n_h2):.2e}"),
             "n_GW_small_k_asym_mono": round(n_asym, 6),
         })
 
-    # Finite-width range-of-validity check: exact 2D Kohri-Terada slope n_GW(k) vs k^3 asymptotic bound
-    fw_validity = []
-    for dv in [0.05, 0.1, 0.2, 0.4, 1.0]:
-        c_dv = float(mp.sqrt(mp.pi**2 + 2 * mp.mpf(dv) ** 2 + delta2))
-        n_bound = 3.0 - 2.0 / c_dv
-        for x in [0.09, 0.01, 0.001]:
-            h_ln = 1e-3
-            om_p = float(eval_ln_exact(x * math.exp(h_ln), dv, n_t=8, n_gl=14))
-            om_m = float(eval_ln_exact(x * math.exp(-h_ln), dv, n_t=8, n_gl=14))
-            n_kt = (math.log(om_p) - math.log(om_m)) / (2.0 * h_ln)
-            fw_validity.append({
+    # Full 2D Kohri-Terada finite-width slope table with explicit quadrature/FD error estimates
+    def slope_gl(x, dv, h_ln=1e-3, n_t_peak=32, n_gl_t=28, n_gl_s=28, n_sigma=9.0):
+        om_p = eval_ln_exact(x * math.exp(h_ln), dv, n_t_peak, n_gl_t, n_gl_s, n_sigma)
+        om_m = eval_ln_exact(x * math.exp(-h_ln), dv, n_t_peak, n_gl_t, n_gl_s, n_sigma)
+        return (math.log(om_p) - math.log(om_m)) / (2.0 * h_ln)
+
+    d1_f = float(delta1)
+    d2_f = float(delta2)
+    fw_table = []
+    num_limits = {}
+    for dv in [0.05, 0.1, 0.2, 0.4, 0.7, 1.0]:
+        c_dv = math.sqrt(math.pi**2 + 2.0 * dv * dv + d2_f)
+        n_inf = 3.0 - 2.0 / c_dv
+        kmin_asym = (2.0 / math.sqrt(3.0)) * math.exp(-0.5 * (c_dv + 2.0 + 3.0 * dv * dv + d1_f))
+        xs = [0.09, 0.017, 0.01, 0.005, 0.001, 1e-4, 1e-5]
+        if abs(dv - 1.0) < 1e-9:
+            xs = [0.09, 0.03, 0.01735, 0.017, 0.01, 0.005, 0.002, 0.001, 5e-4, 1e-4, 1e-5]
+        rows_dv = []
+        for x in xs:
+            n_hi = slope_gl(x, dv, h_ln=1e-3, n_t_peak=32, n_gl_t=28, n_gl_s=28, n_sigma=9.0)
+            n_lo = slope_gl(x, dv, h_ln=1e-3, n_t_peak=16, n_gl_t=18, n_gl_s=18, n_sigma=7.5)
+            n_h2 = slope_gl(x, dv, h_ln=5e-4, n_t_peak=32, n_gl_t=28, n_gl_s=28, n_sigma=9.0)
+            err_est = max(abs(n_hi - n_lo), abs(n_hi - n_h2))
+            L_x = math.log(3.0 * x * x / 4.0) + 2.0 + 3.0 * dv * dv + d1_f
+            n_as = 3.0 + 4.0 * L_x / (L_x * L_x + c_dv * c_dv)
+            row = {
                 "Delta": dv,
                 "k_over_ks": x,
-                "k_over_Delta_ks": round(x / dv, 4),
-                "n_GW_exact_KT": round(n_kt, 5),
-                "asym_k3_bound": round(n_bound, 5),
-                "satisfies_k3_bound": bool(n_kt >= n_bound - 1e-4),
-            })
+                "n_GW_exact_KT": round(n_hi, 7),
+                "quad_fd_err_est": float(f"{err_est:.2e}"),
+                "n_GW_asym_k3": round(n_as, 7),
+                "diff_vs_asym": round(n_hi - n_as, 6),
+                "asym_k3_infimum": round(n_inf, 6),
+                "diff_vs_asym_infimum": round(n_hi - n_inf, 6),
+                "below_asym_infimum": bool(n_hi < n_inf),
+            }
+            fw_table.append(row)
+            rows_dv.append(row)
 
-    # Asymptotic k^3 IR slope lower bound (strictly valid ONLY for Delta > 0 and k << Delta * k_*)
-    slope_bounds = {}
-    for dv in [0.0, 0.25, 0.4, 0.5, 1.0]:
+        # Explicit numerical limits on certified grid subsets (with worst-case err_est margin)
+        def summarize_cap(x_cap):
+            sub = [r for r in rows_dv if r["k_over_ks"] <= x_cap + 1e-12]
+            rmin = min(sub, key=lambda r: r["n_GW_exact_KT"])
+            max_err = max(r["quad_fd_err_est"] for r in sub)
+            return {
+                "min_n_GW_on_grid": rmin["n_GW_exact_KT"],
+                "min_at_k_over_ks": rmin["k_over_ks"],
+                "max_quad_fd_err_est": max_err,
+                "max_abs_diff_vs_asym": round(max(abs(r["diff_vs_asym"]) for r in sub), 6),
+                "lower_bound_with_err_margin": round(rmin["n_GW_exact_KT"] - max_err, 6),
+                "stays_above_asym_infimum": bool(all(not r["below_asym_infimum"] for r in sub)),
+            }
+
+        num_limits[f"{dv:.2f}"] = {
+            "asym_k3_infimum_3_minus_2_over_c": round(n_inf, 6),
+            "asym_k3_infimum_k_over_ks": float(f"{kmin_asym:.6e}"),
+            "exp_4_Delta2_t2_amp": round(math.exp(4.0 * dv * dv), 3),
+            "cap_1e-2": summarize_cap(0.01),
+            "cap_5e-3": summarize_cap(0.005),
+            "cap_1e-3": summarize_cap(0.001),
+            "cap_1e-4": summarize_cap(1e-4),
+        }
+
+    # Independent 35-dps mpmath spot checks on key finite-k points (incl. Delta=1.0, x=0.01 and 0.017)
+    mp_checks = []
+    for dv_c, x_c in [(1.0, 0.01), (1.0, 0.017), (0.4, 0.01)]:
+        h_mp = 1e-4
+        om_p = eval_ln_exact_mp(x_c * math.exp(h_mp), dv_c, dps=35)
+        om_m = eval_ln_exact_mp(x_c * math.exp(-h_mp), dv_c, dps=35)
+        n_mp = float((mp.log(om_p) - mp.log(om_m)) / (2 * h_mp))
+        gl_row = [r for r in fw_table if abs(r["Delta"] - dv_c) < 1e-9 and abs(r["k_over_ks"] - x_c) < 1e-12][0]
+        mp_checks.append({
+            "Delta": dv_c,
+            "k_over_ks": x_c,
+            "n_GW_mpmath_35dps": round(n_mp, 8),
+            "n_GW_clustered_GL": gl_row["n_GW_exact_KT"],
+            "abs_diff_GL_vs_mpmath": float(f"{abs(n_mp - gl_row['n_GW_exact_KT']):.2e}"),
+        })
+
+    # Asymptotic k^3 infimum reference ONLY (explicitly withdrawn as a finite-k lower bound!)
+    slope_infima = {}
+    for dv in [0.0, 0.25, 0.4, 0.5, 0.7, 1.0]:
         c = mp.sqrt(mp.pi**2 + 2 * mp.mpf(dv) ** 2 + delta2)
         key = "0.0_plus_limit" if dv == 0.0 else str(dv)
-        slope_bounds[key] = {
-            "n_GW_min": float(3 - 2 / c),
-            "n_GW_min_no_delta2": float(3 - 2 / mp.sqrt(mp.pi**2 + 2 * mp.mpf(dv) ** 2)),
-            "validity": "finite-width k^3 asymptote only (Delta > 0, k << Delta * k_*); NOT valid at Delta = 0",
+        slope_infima[key] = {
+            "n_GW_asym_infimum": float(3 - 2 / c),
+            "n_GW_asym_infimum_no_delta2": float(3 - 2 / mp.sqrt(mp.pi**2 + 2 * mp.mpf(dv) ** 2)),
+            "status": "WITHDRAWN as finite-k lower bound; infimum of leading k^3 asymptote only (subleading O((k/k*)^2 exp(4 Delta^2)) terms depress Delta=1.0 slopes to 2.401400 at k/k*=0.01 and 2.314213 at 0.017)",
         }
 
     return {
@@ -345,9 +530,20 @@ def cert_theorem2():
         "flat_spectrum_xc2_Ph_over_A2": val_flat_num,
         "flat_spectrum_Omega_over_cgOmrA2": val_flat_num / 24.0,
         "ir_checks": ir_checks,
+        "subleading_O_t_minus2_kernel_sympy": {
+            "s2_avg": "1/7",
+            "c2_expr": str(sp.collect(sp.expand(c2_expr), Ls)),
+            "c2_s_avg_L2_coeff": "-172/7",
+            "c2_s_avg_L1_coeff": "202/7",
+            "c2_s_avg_L0_coeff": "-172*pi^2/7",
+            "verified": True,
+        },
         "monochromatic_delta0_ir_slopes": mono_slopes,
-        "finite_width_ir_slope_validity": fw_validity,
-        "slope_min_asymptotic_k3_by_Delta": slope_bounds,
+        "part3_status": "finite_k_slope_bound_withdrawn_replaced_by_certified_numerical_limits",
+        "finite_width_kt_slopes": fw_table,
+        "numerical_slope_limits_by_Delta": num_limits,
+        "mpmath_slope_checks": mp_checks,
+        "asym_k3_infimum_reference_only": slope_infima,
         "s2b_typos_in_2306_17149v3": [
             "Label prints Omega^{PL}_GW instead of Omega^{LN}_GW on line 540 of Full.tex.",
             "Omits A^2 / k_*^3 prefactor (implicitly sets A=1, k_*=1).",
@@ -455,8 +651,9 @@ def main():
     Path(args.out).write_text(json.dumps(res, indent=2))
     print(f"Wrote {args.out}")
     print("Mono Delta=0 IR slopes:", res["theorem2"]["monochromatic_delta0_ir_slopes"])
-    for row in res["theorem2"]["finite_width_ir_slope_validity"]:
-        print(f"  Delta={row['Delta']:4.2f} k/k*={row['k_over_ks']:5.3f} k/(D*k*)={row['k_over_Delta_ks']:6.4f} n_KT={row['n_GW_exact_KT']:7.4f} bnd={row['asym_k3_bound']:7.4f} ok={row['satisfies_k3_bound']}")
+    for row in res["theorem2"]["finite_width_kt_slopes"]:
+        print(f"  Delta={row['Delta']:4.2f} k/k*={row['k_over_ks']:7.5f} n_KT={row['n_GW_exact_KT']:9.7f} err={row['quad_fd_err_est']:.2e} asym={row['n_GW_asym_k3']:9.7f} inf={row['asym_k3_infimum']:8.6f} below={row['below_asym_infimum']}")
+    print("mpmath checks:", res["theorem2"]["mpmath_slope_checks"])
 
 
 if __name__ == "__main__":

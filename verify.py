@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic standalone verifier and 15-vector tamper suite for PC-003182."""
+"""Deterministic standalone verifier and 18-vector tamper suite for PC-003182."""
 import gzip
 import hashlib
 import io
@@ -99,14 +99,25 @@ def verify_repo(root):
     rat_wT = (xm**4 * W_th_xm**2 * T_xm**2) / (math.exp(-1.0) * T_1**2)
     assert abs(rat_wT - tc["theorem1"]["ratio_TH_over_G_withT"]) < 1e-12
 
-    # 4. Verify Theorem 2 closed form, IR checks, finite-width slope bound, and Delta=0 monochromatic slopes
+    # 4. Verify Theorem 2 closed form, IR checks, withdrawn finite-k slope bound + certified KT numerical limits, and Delta=0 slopes
     d1_cf = -46.0 / 15.0 + math.log(2.0 / 3.0) + 1.5 * math.sqrt(3.0) * math.log((math.sqrt(3.0) + 1.0) / (math.sqrt(3.0) - 1.0))
     assert abs(d1_cf - float(tc["theorem2"]["delta1_exact"])) < 1e-14
     d2 = float(tc["theorem2"]["delta2_exact"])
-    assert abs(3.0 - 2.0 / math.sqrt(math.pi**2 + d2) - tc["theorem2"]["slope_min_asymptotic_k3_by_Delta"]["0.0_plus_limit"]["n_GW_min"]) < 1e-13
+    assert tc["theorem2"]["part3_status"] == "finite_k_slope_bound_withdrawn_replaced_by_certified_numerical_limits"
+    assert abs(3.0 - 2.0 / math.sqrt(math.pi**2 + d2) - tc["theorem2"]["asym_k3_infimum_reference_only"]["0.0_plus_limit"]["n_GW_asym_infimum"]) < 1e-13
+    assert tc["theorem2"]["subleading_O_t_minus2_kernel_sympy"]["verified"] is True
+    assert tc["theorem2"]["subleading_O_t_minus2_kernel_sympy"]["c2_s_avg_L2_coeff"] == "-172/7"
+    fw_map = {(r["Delta"], r["k_over_ks"]): r for r in tc["theorem2"]["finite_width_kt_slopes"]}
+    assert len(fw_map) == 46
+    assert abs(fw_map[(1.0, 0.01)]["n_GW_exact_KT"] - 2.4013995) < 1e-5
+    assert fw_map[(1.0, 0.01)]["below_asym_infimum"] is True
+    assert abs(fw_map[(1.0, 0.017)]["n_GW_exact_KT"] - 2.3142131) < 1e-5
+    assert fw_map[(1.0, 0.017)]["below_asym_infimum"] is True
+    assert abs(fw_map[(1.0, 0.01735)]["n_GW_exact_KT"] - 2.3102415) < 1e-5
+    assert max(r["quad_fd_err_est"] for r in fw_map.values()) < 1e-6
+    assert max(c["abs_diff_GL_vs_mpmath"] for c in tc["theorem2"]["mpmath_slope_checks"]) < 1e-6
     mono_by_x = {r["k_over_ks"]: r["n_GW_exact_mono"] for r in tc["theorem2"]["monochromatic_delta0_ir_slopes"]}
     assert abs(mono_by_x[0.01] - 1.544707) < 1e-5 and abs(mono_by_x[0.001] - 1.690356) < 1e-5
-    assert len(tc["theorem2"]["finite_width_ir_slope_validity"]) == 15
     assert float(tc["theorem2"]["ir_checks"][0]["rel_err_thm2"]) < 1e-4
     assert abs(tc["theorem2"]["flat_spectrum_Omega_over_cgOmrA2"] - tc["theorem2"]["flat_spectrum_xc2_Ph_over_A2"] / 24.0) < 1e-15
 
@@ -162,17 +173,41 @@ def verify_repo(root):
     oglehc = np.loadtxt(os.path.join(root, "data/pbh_constraints/OGLEhc.dat"))
     assert ligo.shape[1] == 2 and oglehc.shape[1] == 2 and oglehc[0, 0] > 0.0
 
-    # 7. Verify bundled reproduction scripts, external source provenance, joint_analysis.json monotonicity & summary.json
+    # 7. Verify bundled reproduction scripts, per-model obs grid (no shortcut/borrowing), joint_analysis.json monotonicity & summary.json
     for rel in (
         "scripts/audit_archive.py",
         "scripts/theorems_cert.py",
         "scripts/joint_pta_pbh_analysis.py",
+        "data/pbh_obs_grid.json",
         "data/pbh_mf_grid.json",
         "data/external_sources.json",
     ):
         assert os.path.isfile(os.path.join(root, rel)), f"missing required file: {rel}"
+    jpa_src = open(os.path.join(root, "scripts/joint_pta_pbh_analysis.py"), encoding="utf-8").read()
+    assert "delta_lA_for_fmax" not in jpa_src, "forbidden radiation-era shortcut present"
+    assert "pbh_mf_grid" not in jpa_src, "forbidden single-model MF grid borrowing present"
+    po = json.load(open(os.path.join(root, "data/pbh_obs_grid.json")))
+    assert po["method"] == "per_model_mass_function_at_tested_amplitude_direct_u_nu"
+    assert po["non_mono_violations_vs_f1"] == 0
+    assert float(po["max_abs_dlog10A_nu48_vs_nu96"]) < 1e-4
+    assert len(po["variants"]) == 7 and len(po["constraints_used"]) == 18
+    for vn in po["variants"]:
+        lA_o = np.asarray(po["log10A_fobs"][vn], dtype=np.float64)
+        lA_1 = np.asarray(pbh["log10A_f1"][vn], dtype=np.float64)
+        f_o = np.asarray(po["f_at_obs"][vn], dtype=np.float64)
+        ic_o = np.asarray(po["max_Ic_at_obs"][vn], dtype=np.float64)
+        assert lA_o.shape == (20, 61)
+        assert np.all(lA_o <= lA_1 + 1e-6), f"obs exceeds f<=1 for {vn}"
+        assert np.all(np.abs(np.maximum(f_o, ic_o) - 1.0) < 1e-3), f"constraint saturation failed for {vn}"
+    # Confirm distinct per-model limits (no copying QCD_compaction_TS_MJY across models)
+    mjy_o = np.asarray(po["log10A_fobs"]["QCD_compaction_TS_MJY"], dtype=np.float64)
+    for vn in ("RD_compaction_TS", "QCD_compaction_TS_HYK", "QCD_peaks_theory_MJY", "Legacy_Gaussian_PS_RD"):
+        assert np.max(np.abs(np.asarray(po["log10A_fobs"][vn], dtype=np.float64) - mjy_o)) > 1e-2, f"borrowed MJY limits in {vn}"
+
     ja = json.load(open(os.path.join(root, "data/joint_analysis.json")))
     assert ja["profile_method"] == "maximize_over_log10A_leq_bound"
+    assert ja["obs_method"] == "per_model_mass_function_at_tested_amplitude_direct_u_nu"
+    assert float(ja["obs_grid_verification"]["max_abs_dlog10A_py_vs_cpp_spotcheck_63pts"]) < 1e-4
     for vn, vd in ja["tension_table"].items():
         for kn in ("RD_kernel_NG15_HD", "QCD_kernel_NG15_HD"):
             d = vd[kn]
@@ -193,14 +228,21 @@ def verify_repo(root):
     assert sm["fixed_max_sigw_conv_err"] == f"{sg['max_conv_err_gl16_12_vs_gl10_8']:.3e}"
     assert sm["fixed_replay_max_gl64_vs_gl128"] == f"{max_gl_conv:.3e}"
     assert sm["eq11_2306_17149_over_exact_ratio"] == round(eq11_ratio, 3)
-    assert sm["thm2_nGW_min_asymptotic_k3_D0p"] == round(tc["theorem2"]["slope_min_asymptotic_k3_by_Delta"]["0.0_plus_limit"]["n_GW_min"], 6)
+    assert sm["thm2_part3_status"] == tc["theorem2"]["part3_status"]
+    assert sm["thm2_kt_D10_k0p01"] == round(fw_map[(1.0, 0.01)]["n_GW_exact_KT"], 6)
+    assert sm["thm2_kt_D10_k0p017"] == round(fw_map[(1.0, 0.017)]["n_GW_exact_KT"], 6)
+    assert sm["thm2_kt_D10_k0p01735"] == round(fw_map[(1.0, 0.01735)]["n_GW_exact_KT"], 6)
     assert sm["thm2_nGW_mono_k1e2"] == mono_by_x[0.01]
     assert sm["thm2_nGW_mono_k1e3"] == mono_by_x[0.001]
     assert sm["ng15_qcd_mjy_f1_sigma"] == ja["tension_table"]["QCD_compaction_TS_MJY"]["QCD_kernel_NG15_HD"]["f1_sigma_profile_global"]
     assert sm["ng15_qcd_mjy_fobs_sigma"] == ja["tension_table"]["QCD_compaction_TS_MJY"]["QCD_kernel_NG15_HD"]["fobs_sigma_profile_global"]
     assert sm["ng15_qcd_mjy_n3s_obs"] == ja["tension_table"]["QCD_compaction_TS_MJY"]["QCD_kernel_NG15_HD"]["n_grid_fobs_3sigma"]
     assert sm["ng15_qcd_mjy_fobs_max_3s"] == ja["tension_table"]["QCD_compaction_TS_MJY"]["QCD_kernel_NG15_HD"]["max_f_pbh_obs_in_3sigma"]
+    assert sm["ng15_rd_mjy_fobs_sigma"] == ja["tension_table"]["QCD_compaction_TS_MJY"]["RD_kernel_NG15_HD"]["fobs_sigma_profile_global"]
+    assert sm["ng15_qcd_th_m5_fobs_sigma"] == ja["tension_table"]["QCD_compaction_TS_MJY_th_m5"]["QCD_kernel_NG15_HD"]["fobs_sigma_profile_global"]
+    assert sm["ng15_qcd_th_m5_n3s_obs"] == ja["tension_table"]["QCD_compaction_TS_MJY_th_m5"]["QCD_kernel_NG15_HD"]["n_grid_fobs_3sigma"]
     assert sm["ng15_qcd_peaks_fobs_sigma"] == ja["tension_table"]["QCD_peaks_theory_MJY"]["QCD_kernel_NG15_HD"]["fobs_sigma_profile_global"]
+    assert sm["ng15_rd_peaks_fobs_sigma"] == ja["tension_table"]["QCD_peaks_theory_MJY"]["RD_kernel_NG15_HD"]["fobs_sigma_profile_global"]
     assert sm["ng15_qcd_peaks_n3s_obs"] == ja["tension_table"]["QCD_peaks_theory_MJY"]["QCD_kernel_NG15_HD"]["n_grid_fobs_3sigma"]
     assert sm["ng15_rd_legacy_f1_sigma"] == ja["tension_table"]["Legacy_Gaussian_PS_RD"]["RD_kernel_NG15_HD"]["f1_sigma_profile_global"]
     assert sm["ng15_rd_legacy_fobs_sigma"] == ja["tension_table"]["Legacy_Gaussian_PS_RD"]["RD_kernel_NG15_HD"]["fobs_sigma_profile_global"]
@@ -209,7 +251,7 @@ def verify_repo(root):
     assert sm["ng15_rd_ts_f1_sigma"] == ja["tension_table"]["RD_compaction_TS"]["RD_kernel_NG15_HD"]["f1_sigma_profile_global"]
     assert sm["ng15_qcd_dlog10A_Delta02"] == ja["qcd_vs_rd_posterior_shifts"]["0.2"]["dlog10_A"]
     assert sm["ng15_qcd_dlog10fs_Delta02"] == ja["qcd_vs_rd_posterior_shifts"]["0.2"]["dlog10_fs"]
-    assert sm["tamper_tests_rejected"] == "15/15"
+    assert sm["tamper_tests_rejected"] == "18/18"
 
     # 8. Verify balanced '$' delimiters in all Markdown files
     md_files = ["README.md", "proof.md", "log.md"]
@@ -219,6 +261,18 @@ def verify_repo(root):
         assert cnt % 2 == 0, f"unbalanced '$' in {md}: count={cnt}"
 
     return n_manifest, sm
+
+
+def _borrow_mjy(raw: bytes) -> bytes:
+    d = json.loads(raw.decode("utf-8"))
+    d["log10A_fobs"]["QCD_peaks_theory_MJY"] = d["log10A_fobs"]["QCD_compaction_TS_MJY"]
+    return json.dumps(d).encode("utf-8")
+
+
+def _bump_obs_gt_f1(raw: bytes) -> bytes:
+    d = json.loads(raw.decode("utf-8"))
+    d["log10A_fobs"]["RD_compaction_TS"][0][0] = 0.0
+    return json.dumps(d).encode("utf-8")
 
 
 def run_tamper_suite():
@@ -237,7 +291,10 @@ def run_tamper_suite():
         ("T12_ng15_kde_npz", "data/ng15_hd14_kde.npz", lambda b: b[:-1] + bytes([b[-1] ^ 1])),
         ("T13_pbh_ligo_dat", "data/pbh_constraints/LIGO.dat", lambda b: b + b"\n1.0 0.0\n"),
         ("T14_summary_json", "summary.json", lambda b: b.replace(b"partial_result", b"full_proof", 1)),
-        ("T15_reversal_fobs_lt_f1", "data/joint_analysis.json", lambda b: b.replace(b'"fobs_sigma_profile_global": 2.045', b'"fobs_sigma_profile_global": 1.000', 1)),
+        ("T15_reversal_fobs_lt_f1", "data/joint_analysis.json", lambda b: b.replace(b'"fobs_sigma_profile_global": 1.98', b'"fobs_sigma_profile_global": 1.00', 1)),
+        ("T16_thm2_slope_kt_tamper", "data/theorems_cert.json", lambda b: b.replace(b"2.4013995", b"2.4500000", 1)),
+        ("T17_obs_model_borrowing_tamper", "data/pbh_obs_grid.json", lambda b: _borrow_mjy(b)),
+        ("T18_obs_exceeds_f1_tamper", "data/pbh_obs_grid.json", lambda b: _bump_obs_gt_f1(b)),
     ]
     caught = 0
     for name, rel, mutate in targets:
