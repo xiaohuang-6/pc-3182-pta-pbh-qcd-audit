@@ -114,26 +114,185 @@
         "rel_err_s2b_no_delta": "8.0570e-03"
       }
     ],
-    "slope_min_by_Delta": {
-      "0.0": {
+    "monochromatic_delta0_ir_slopes": [
+      {
+        "k_over_ks": 0.1,
+        "n_GW_exact_mono": 1.210049,
+        "n_GW_small_k_asym_mono": 1.36554
+      },
+      {
+        "k_over_ks": 0.05,
+        "n_GW_exact_mono": 1.353865,
+        "n_GW_small_k_asym_mono": 1.392613
+      },
+      {
+        "k_over_ks": 0.01,
+        "n_GW_exact_mono": 1.544707,
+        "n_GW_small_k_asym_mono": 1.546193
+      },
+      {
+        "k_over_ks": 0.001,
+        "n_GW_exact_mono": 1.690356,
+        "n_GW_small_k_asym_mono": 1.69037
+      },
+      {
+        "k_over_ks": 0.0001,
+        "n_GW_exact_mono": 1.768773,
+        "n_GW_small_k_asym_mono": 1.768774
+      },
+      {
+        "k_over_ks": 1e-06,
+        "n_GW_exact_mono": 1.847906,
+        "n_GW_small_k_asym_mono": 1.847906
+      }
+    ],
+    "finite_width_ir_slope_validity": [
+      {
+        "Delta": 0.05,
+        "k_over_ks": 0.09,
+        "k_over_Delta_ks": 1.8,
+        "n_GW_exact_KT": 2.03687,
+        "asym_k3_bound": 2.36366,
+        "satisfies_k3_bound": false
+      },
+      {
+        "Delta": 0.05,
+        "k_over_ks": 0.01,
+        "k_over_Delta_ks": 0.2,
+        "n_GW_exact_KT": 2.54373,
+        "asym_k3_bound": 2.36366,
+        "satisfies_k3_bound": true
+      },
+      {
+        "Delta": 0.05,
+        "k_over_ks": 0.001,
+        "k_over_Delta_ks": 0.02,
+        "n_GW_exact_KT": 2.6913,
+        "asym_k3_bound": 2.36366,
+        "satisfies_k3_bound": true
+      },
+      {
+        "Delta": 0.1,
+        "k_over_ks": 0.09,
+        "k_over_Delta_ks": 0.9,
+        "n_GW_exact_KT": 2.18169,
+        "asym_k3_bound": 2.36414,
+        "satisfies_k3_bound": false
+      },
+      {
+        "Delta": 0.1,
+        "k_over_ks": 0.01,
+        "k_over_Delta_ks": 0.1,
+        "n_GW_exact_KT": 2.54502,
+        "asym_k3_bound": 2.36414,
+        "satisfies_k3_bound": true
+      },
+      {
+        "Delta": 0.1,
+        "k_over_ks": 0.001,
+        "k_over_Delta_ks": 0.01,
+        "n_GW_exact_KT": 2.69085,
+        "asym_k3_bound": 2.36414,
+        "satisfies_k3_bound": true
+      },
+      {
+        "Delta": 0.2,
+        "k_over_ks": 0.09,
+        "k_over_Delta_ks": 0.45,
+        "n_GW_exact_KT": 2.21411,
+        "asym_k3_bound": 2.36606,
+        "satisfies_k3_bound": false
+      },
+      {
+        "Delta": 0.2,
+        "k_over_ks": 0.01,
+        "k_over_Delta_ks": 0.05,
+        "n_GW_exact_KT": 2.54199,
+        "asym_k3_bound": 2.36606,
+        "satisfies_k3_bound": true
+      },
+      {
+        "Delta": 0.2,
+        "k_over_ks": 0.001,
+        "k_over_Delta_ks": 0.005,
+        "n_GW_exact_KT": 2.68896,
+        "asym_k3_bound": 2.36606,
+        "satisfies_k3_bound": true
+      },
+      {
+        "Delta": 0.4,
+        "k_over_ks": 0.09,
+        "k_over_Delta_ks": 0.225,
+        "n_GW_exact_KT": 2.18006,
+        "asym_k3_bound": 2.37357,
+        "satisfies_k3_bound": false
+      },
+      {
+        "Delta": 0.4,
+        "k_over_ks": 0.01,
+        "k_over_Delta_ks": 0.025,
+        "n_GW_exact_KT": 2.52744,
+        "asym_k3_bound": 2.37357,
+        "satisfies_k3_bound": true
+      },
+      {
+        "Delta": 0.4,
+        "k_over_ks": 0.001,
+        "k_over_Delta_ks": 0.0025,
+        "n_GW_exact_KT": 2.68117,
+        "asym_k3_bound": 2.37357,
+        "satisfies_k3_bound": true
+      },
+      {
+        "Delta": 1.0,
+        "k_over_ks": 0.09,
+        "k_over_Delta_ks": 0.09,
+        "n_GW_exact_KT": 1.64709,
+        "asym_k3_bound": 2.41958,
+        "satisfies_k3_bound": false
+      },
+      {
+        "Delta": 1.0,
+        "k_over_ks": 0.01,
+        "k_over_Delta_ks": 0.01,
+        "n_GW_exact_KT": 2.4014,
+        "asym_k3_bound": 2.41958,
+        "satisfies_k3_bound": false
+      },
+      {
+        "Delta": 1.0,
+        "k_over_ks": 0.001,
+        "k_over_Delta_ks": 0.001,
+        "n_GW_exact_KT": 2.61677,
+        "asym_k3_bound": 2.41958,
+        "satisfies_k3_bound": true
+      }
+    ],
+    "slope_min_asymptotic_k3_by_Delta": {
+      "0.0_plus_limit": {
         "n_GW_min": 2.363499419770688,
-        "n_GW_min_no_delta2": 2.3633802276324185
+        "n_GW_min_no_delta2": 2.3633802276324185,
+        "validity": "finite-width k^3 asymptote only (Delta > 0, k << Delta * k_*); NOT valid at Delta = 0"
       },
       "0.25": {
         "n_GW_min": 2.3674907385660378,
-        "n_GW_min_no_delta2": 2.3673737750699537
+        "n_GW_min_no_delta2": 2.3673737750699537,
+        "validity": "finite-width k^3 asymptote only (Delta > 0, k << Delta * k_*); NOT valid at Delta = 0"
       },
       "0.4": {
         "n_GW_min": 2.373569970974419,
-        "n_GW_min_no_delta2": 2.373456348282549
+        "n_GW_min_no_delta2": 2.373456348282549,
+        "validity": "finite-width k^3 asymptote only (Delta > 0, k << Delta * k_*); NOT valid at Delta = 0"
       },
       "0.5": {
         "n_GW_min": 2.3790287368251977,
-        "n_GW_min_no_delta2": 2.378918059201244
+        "n_GW_min_no_delta2": 2.378918059201244,
+        "validity": "finite-width k^3 asymptote only (Delta > 0, k << Delta * k_*); NOT valid at Delta = 0"
       },
       "1.0": {
         "n_GW_min": 2.419577480343884,
-        "n_GW_min_no_delta2": 2.4194871022011286
+        "n_GW_min_no_delta2": 2.4194871022011286,
+        "validity": "finite-width k^3 asymptote only (Delta > 0, k << Delta * k_*); NOT valid at Delta = 0"
       }
     },
     "s2b_typos_in_2306_17149v3": [

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic standalone verifier and 14-vector tamper suite for PC-003182."""
+"""Deterministic standalone verifier and 15-vector tamper suite for PC-003182."""
 import gzip
 import hashlib
 import io
@@ -99,11 +99,14 @@ def verify_repo(root):
     rat_wT = (xm**4 * W_th_xm**2 * T_xm**2) / (math.exp(-1.0) * T_1**2)
     assert abs(rat_wT - tc["theorem1"]["ratio_TH_over_G_withT"]) < 1e-12
 
-    # 4. Verify Theorem 2 closed form, IR checks, and slope lower bound
+    # 4. Verify Theorem 2 closed form, IR checks, finite-width slope bound, and Delta=0 monochromatic slopes
     d1_cf = -46.0 / 15.0 + math.log(2.0 / 3.0) + 1.5 * math.sqrt(3.0) * math.log((math.sqrt(3.0) + 1.0) / (math.sqrt(3.0) - 1.0))
     assert abs(d1_cf - float(tc["theorem2"]["delta1_exact"])) < 1e-14
     d2 = float(tc["theorem2"]["delta2_exact"])
-    assert abs(3.0 - 2.0 / math.sqrt(math.pi**2 + d2) - tc["theorem2"]["slope_min_by_Delta"]["0.0"]["n_GW_min"]) < 1e-13
+    assert abs(3.0 - 2.0 / math.sqrt(math.pi**2 + d2) - tc["theorem2"]["slope_min_asymptotic_k3_by_Delta"]["0.0_plus_limit"]["n_GW_min"]) < 1e-13
+    mono_by_x = {r["k_over_ks"]: r["n_GW_exact_mono"] for r in tc["theorem2"]["monochromatic_delta0_ir_slopes"]}
+    assert abs(mono_by_x[0.01] - 1.544707) < 1e-5 and abs(mono_by_x[0.001] - 1.690356) < 1e-5
+    assert len(tc["theorem2"]["finite_width_ir_slope_validity"]) == 15
     assert float(tc["theorem2"]["ir_checks"][0]["rel_err_thm2"]) < 1e-4
     assert abs(tc["theorem2"]["flat_spectrum_Omega_over_cgOmrA2"] - tc["theorem2"]["flat_spectrum_xc2_Ph_over_A2"] / 24.0) < 1e-15
 
@@ -159,8 +162,25 @@ def verify_repo(root):
     oglehc = np.loadtxt(os.path.join(root, "data/pbh_constraints/OGLEhc.dat"))
     assert ligo.shape[1] == 2 and oglehc.shape[1] == 2 and oglehc[0, 0] > 0.0
 
-    # 7. Verify joint_analysis.json & summary.json exact consistency
+    # 7. Verify bundled reproduction scripts, external source provenance, joint_analysis.json monotonicity & summary.json
+    for rel in (
+        "scripts/audit_archive.py",
+        "scripts/theorems_cert.py",
+        "scripts/joint_pta_pbh_analysis.py",
+        "data/pbh_mf_grid.json",
+        "data/external_sources.json",
+    ):
+        assert os.path.isfile(os.path.join(root, rel)), f"missing required file: {rel}"
     ja = json.load(open(os.path.join(root, "data/joint_analysis.json")))
+    assert ja["profile_method"] == "maximize_over_log10A_leq_bound"
+    for vn, vd in ja["tension_table"].items():
+        for kn in ("RD_kernel_NG15_HD", "QCD_kernel_NG15_HD"):
+            d = vd[kn]
+            assert d["fobs_sigma_profile_global"] >= d["f1_sigma_profile_global"], f"global reversal {vn} {kn}"
+            assert d["n_grid_fobs_2sigma"] <= d["n_grid_f1_2sigma"], f"2s count reversal {vn} {kn}"
+            assert d["n_grid_fobs_3sigma"] <= d["n_grid_f1_3sigma"], f"3s count reversal {vn} {kn}"
+            for dk in d["by_Delta_f1"]:
+                assert d["by_Delta_fobs"][dk]["sigma_profile"] >= d["by_Delta_f1"][dk]["sigma_profile"], f"Delta={dk} reversal {vn} {kn}"
     sm = json.load(open(os.path.join(root, "summary.json")))
     assert sm["problem"] == "PC-003182" and sm["claim_type"] == "partial_result"
     assert sm["archived_rows"] == aa["total_rows"]
@@ -173,17 +193,23 @@ def verify_repo(root):
     assert sm["fixed_max_sigw_conv_err"] == f"{sg['max_conv_err_gl16_12_vs_gl10_8']:.3e}"
     assert sm["fixed_replay_max_gl64_vs_gl128"] == f"{max_gl_conv:.3e}"
     assert sm["eq11_2306_17149_over_exact_ratio"] == round(eq11_ratio, 3)
+    assert sm["thm2_nGW_min_asymptotic_k3_D0p"] == round(tc["theorem2"]["slope_min_asymptotic_k3_by_Delta"]["0.0_plus_limit"]["n_GW_min"], 6)
+    assert sm["thm2_nGW_mono_k1e2"] == mono_by_x[0.01]
+    assert sm["thm2_nGW_mono_k1e3"] == mono_by_x[0.001]
     assert sm["ng15_qcd_mjy_f1_sigma"] == ja["tension_table"]["QCD_compaction_TS_MJY"]["QCD_kernel_NG15_HD"]["f1_sigma_profile_global"]
     assert sm["ng15_qcd_mjy_fobs_sigma"] == ja["tension_table"]["QCD_compaction_TS_MJY"]["QCD_kernel_NG15_HD"]["fobs_sigma_profile_global"]
     assert sm["ng15_qcd_mjy_n3s_obs"] == ja["tension_table"]["QCD_compaction_TS_MJY"]["QCD_kernel_NG15_HD"]["n_grid_fobs_3sigma"]
     assert sm["ng15_qcd_mjy_fobs_max_3s"] == ja["tension_table"]["QCD_compaction_TS_MJY"]["QCD_kernel_NG15_HD"]["max_f_pbh_obs_in_3sigma"]
     assert sm["ng15_qcd_peaks_fobs_sigma"] == ja["tension_table"]["QCD_peaks_theory_MJY"]["QCD_kernel_NG15_HD"]["fobs_sigma_profile_global"]
     assert sm["ng15_qcd_peaks_n3s_obs"] == ja["tension_table"]["QCD_peaks_theory_MJY"]["QCD_kernel_NG15_HD"]["n_grid_fobs_3sigma"]
+    assert sm["ng15_rd_legacy_f1_sigma"] == ja["tension_table"]["Legacy_Gaussian_PS_RD"]["RD_kernel_NG15_HD"]["f1_sigma_profile_global"]
     assert sm["ng15_rd_legacy_fobs_sigma"] == ja["tension_table"]["Legacy_Gaussian_PS_RD"]["RD_kernel_NG15_HD"]["fobs_sigma_profile_global"]
+    assert sm["ng15_qcd_legacy_f1_sigma"] == ja["tension_table"]["Legacy_Gaussian_PS_RD"]["QCD_kernel_NG15_HD"]["f1_sigma_profile_global"]
+    assert sm["ng15_qcd_legacy_fobs_sigma"] == ja["tension_table"]["Legacy_Gaussian_PS_RD"]["QCD_kernel_NG15_HD"]["fobs_sigma_profile_global"]
     assert sm["ng15_rd_ts_f1_sigma"] == ja["tension_table"]["RD_compaction_TS"]["RD_kernel_NG15_HD"]["f1_sigma_profile_global"]
     assert sm["ng15_qcd_dlog10A_Delta02"] == ja["qcd_vs_rd_posterior_shifts"]["0.2"]["dlog10_A"]
     assert sm["ng15_qcd_dlog10fs_Delta02"] == ja["qcd_vs_rd_posterior_shifts"]["0.2"]["dlog10_fs"]
-    assert sm["tamper_tests_rejected"] == "14/14"
+    assert sm["tamper_tests_rejected"] == "15/15"
 
     # 8. Verify balanced '$' delimiters in all Markdown files
     md_files = ["README.md", "proof.md", "log.md"]
@@ -211,6 +237,7 @@ def run_tamper_suite():
         ("T12_ng15_kde_npz", "data/ng15_hd14_kde.npz", lambda b: b[:-1] + bytes([b[-1] ^ 1])),
         ("T13_pbh_ligo_dat", "data/pbh_constraints/LIGO.dat", lambda b: b + b"\n1.0 0.0\n"),
         ("T14_summary_json", "summary.json", lambda b: b.replace(b"partial_result", b"full_proof", 1)),
+        ("T15_reversal_fobs_lt_f1", "data/joint_analysis.json", lambda b: b.replace(b'"fobs_sigma_profile_global": 2.045', b'"fobs_sigma_profile_global": 1.000', 1)),
     ]
     caught = 0
     for name, rel, mutate in targets:

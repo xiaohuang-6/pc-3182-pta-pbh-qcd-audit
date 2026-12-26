@@ -1,0 +1,58 @@
+{
+  "pc": "PC-003182",
+  "purpose": "Exact versions, commit SHAs, download commands, and checksums for external inputs used by scripts/joint_pta_pbh_analysis.py",
+  "sources": [
+    {
+      "name": "gfranciolini/QCD-SIGW (arXiv:2609.29078v1)",
+      "role": "External tabulated QCD-crossover SIGW transfer kernels (not bundled because repository carries LGPL-3.0 + extra conditions; zero code copied into this Apache-2.0 repo)",
+      "url": "https://github.com/gfranciolini/QCD-SIGW",
+      "commit": "e9898f1542579b08c5429a12a0007c2fa5d9ca94",
+      "commit_date_utc": "2026-09-22T10:11:28Z",
+      "license": "LGPL-3.0-or-later with additional arXiv/bug-report conditions",
+      "download_instructions": [
+        "git clone https://github.com/gfranciolini/QCD-SIGW.git",
+        "git -C QCD-SIGW checkout e9898f1542579b08c5429a12a0007c2fa5d9ca94",
+        "python3 -B scripts/joint_pta_pbh_analysis.py --qcd-sigw-dir QCD-SIGW/data"
+      ],
+      "files": {
+        "data/kernels_ng15.npz": {
+          "bytes": 561794,
+          "git_blob_sha1": "0463e74ff6d81780c28c8affde52f500b8c136bc",
+          "sha256": "dd64f5e5d635210efa9bf82707da716d5eb9f63e55fc139539cde15957ade8a1"
+        },
+        "data/flat_spectrum.npz": {
+          "bytes": 2208,
+          "git_blob_sha1": "b7aaeb94021048fd514a3811036620215eea07dd",
+          "sha256": "df3fc9d58aed3a28a6b24ba671ae4a10cc06ba15b2f8df65cce378cfbc69a058"
+        }
+      }
+    },
+    {
+      "name": "NANOGrav 15-Year Free-Spectrum KDE (Zenodo DOI 10.5281/zenodo.21844115)",
+      "role": "Bundled HD 14-frequency KDE subset data/ng15_hd14_kde.npz; optional full ceffyl_data.zip for secondary CP cross-check",
+      "doi": "10.5281/zenodo.21844115",
+      "url": "https://zenodo.org/records/21844115",
+      "release_date": "2026-08-07",
+      "license": "CC BY 4.0",
+      "files": {
+        "ceffyl_data.zip": {
+          "sha256": "9784c9d047f437a138bb8ede41b6a93aa87d530e9557f7225617df4cb82068a5",
+          "bundled": false
+        },
+        "data/ng15_hd14_kde.npz": {
+          "sha256": "39cb5b392500ce544d6eda424db1d522836b1c5716b0588d158aa4aa5e569a47",
+          "bundled": true
+        }
+      }
+    },
+    {
+      "name": "vianvask/PBHconstraints (arXiv:2601.06024v2)",
+      "role": "Bundled 20 digitized PBH observational constraint curves (18 used in extended-MF Carr et al. 2017 bound) under data/pbh_constraints/",
+      "url": "https://github.com/vianvask/PBHconstraints",
+      "commit": "1999f15033d45f3173acf41b78af61d27437cd75",
+      "commit_date_utc": "2026-12-11T10:20:14Z",
+      "license": "MIT",
+      "bundled": true
+    }
+  ]
+}

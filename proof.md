@@ -89,7 +89,7 @@ where $g_a(x) = 4x - e^{2x} - x^2/(2a^2)$. Then:
 
 ---
 
-### Theorem 2 (Exact RD SIGW IR Tail, Universal Slope Lower Bound, and `arXiv:2306.17149v3` Audit)
+### Theorem 2 (Exact RD SIGW IR Tail, Finite-Width Asymptotic Slope Bound, Monochromatic $\Delta = 0$ Scaling, and `arXiv:2306.17149v3` Audit)
 
 In radiation domination ($w = 1/3$), starting from the Kohri–Terada (2018) induced tensor spectrum (`arXiv:2306.17149v3` Eqs. (4)–(6)) for a normalized log-normal spectrum $\mathcal{P}_\zeta(k) = \frac{A_\zeta}{\sqrt{2\pi}\Delta} \exp(-\ln^2(k/k_*)/(2\Delta^2))$, we prove:
 1. **Exact $s$-averaged IR constants:** Setting $t = 2q/k \gg 1$ and $g(s) = \ln(1 - s^2/3)$ with normalized weight $w(s) = \frac{15}{8}(1 - s^2)^2$ on $[0, 1]$ ($\int_0^1 (1-s^2)^2 ds = 8/15$), the exact term inside the kernel satisfies
@@ -104,13 +104,26 @@ In radiation domination ($w = 1/3$), starting from the Kohri–Terada (2018) ind
    - $k/k_* = 10^{-3}, \Delta = 0.4$: Theorem 2 relative error **`1.255e-5`** versus **`8.057e-3`** omitting $(\delta_1, \delta_2)$ (**`642x` improvement**).
    - $k/k_* = 10^{-2}, \Delta = 0.2$: Theorem 2 relative error **`9.087e-4`** versus **`1.066e-2`** omitting $(\delta_1, \delta_2)$.
    At $t = 10^8$, the exact $s$-integral matches Theorem 2 to `0.000e+00` (within 80-dps rounding), whereas replacing $\ln(3-s^2)$ by $\ln 3$ incurs `2.969e-3` error.
-3. **AM–GM universal IR spectral-slope lower bound:** Differentiating w.r.t. $\ln k$ with $L = \ln(3k^2/(4k_*^2)) + 2 + 3\Delta^2 + \delta_1$ and $c = \sqrt{\pi^2 + 2\Delta^2 + \delta_2}$ gives
+3. **Asymptotic finite-width $k^3$ IR slope bound (strictly $\Delta > 0$, $k \ll \min(\Delta, e^{-3\Delta^2/2})\,k_*$) vs. monochromatic $\Delta = 0$ scaling:** Differentiating the **finite-width $k^3$ asymptote** (Part 2) w.r.t. $\ln k$ with $L = \ln(3k^2/(4k_*^2)) + 2 + 3\Delta^2 + \delta_1$ and $c = \sqrt{\pi^2 + 2\Delta^2 + \delta_2}$ gives
    $$n_{\mathrm{GW}}(k) = \frac{d\ln\Omega_{\mathrm{GW}}}{d\ln k} = 3 + \frac{4L}{L^2 + c^2} \ge 3 - \frac{2}{c}$$
-   by AM–GM ($L^2 + c^2 \ge 2|L|c$, equality at $L = -c$). Hence:
-   - $\Delta = 0$: $n_{\mathrm{GW},\min} = 2.363499$ (vs. `2.363380` without $\delta_2$),
-   - $\Delta = 0.4$: $n_{\mathrm{GW},\min} = 2.373570$,
-   - $\Delta = 1.0$: $n_{\mathrm{GW},\min} = 2.419577$.
-   This proves directly why an asymptotic RD IR tail sits near the upper boundary of the NANOGrav 15-year $1\sigma$ slope `[1.3, 2.4]`, forcing viable fits close to the peak ($f_* \lesssim 100$ nHz) or into QCD softening.
+   by AM–GM ($L^2 + c^2 \ge 2|L|c$, equality at $L = -c$). **Important range of validity (revision 1):** this lower bound applies **only** to the finite-width $k^3$ asymptotic regime ($\Delta > 0$ with $k \ll \Delta\,k_*$ and $k \ll k_* e^{-3\Delta^2/2}$ so that $\lvert\ln(u/v)\rvert \simeq (k/q)s \ll \Delta$ across $s \in [0, 1]$ and the saddle $q_{\mathrm{peak}} = k_* e^{-3\Delta^2/2}$ lies far above $k$). In that limit:
+   - $\Delta \to 0^+$ (with $k \ll \Delta k_*$): $n_{\mathrm{GW},\min}^{\mathrm{asym}} = 2.363499$ (vs. `2.363380` without $\delta_2$),
+   - $\Delta = 0.4$: $n_{\mathrm{GW},\min}^{\mathrm{asym}} = 2.373570$,
+   - $\Delta = 1.0$: $n_{\mathrm{GW},\min}^{\mathrm{asym}} = 2.419577$.
+
+   **It does *not* apply at $\Delta = 0$ (monochromatic spectrum) or for $k \gtrsim \Delta\,k_*$.** At $\Delta = 0$ exactly, the radiation-era Kohri–Terada spectrum is
+   $$\frac{\Omega_{\mathrm{GW}}^{\mathrm{mono}}(x)}{c_g \Omega_{r,0} A_\zeta^2} = \frac{3}{512}\,x^2 (4 - x^2)^2 (2 - 3x^2)^2 \left[\left(-4 + (2-3x^2)\ln\left\lvert 1 - \frac{4}{3x^2}\right\rvert\right)^2 + \pi^2 (2-3x^2)^2 \Theta\!\left(\frac{2}{\sqrt{3}} - x\right)\right]$$
+   ($x = k/k_*$), which scales as $k^2 \ln^2 k$ in the IR ($x \ll 1$) with logarithmic slope $n_{\mathrm{GW}}(x) \simeq 2 + 4L_m/(L_m^2 + \pi^2) < 2$ ($L_m = \ln(3x^2/4) + 2$), approaching $2$ logarithmically from below (`scripts/theorems_cert.py`):
+
+   | $k/k_*$ | Exact $\Delta = 0$ $n_{\mathrm{GW}}$ | Small-$x$ asym. | $\Delta=0.05$ ($k/\Delta k_*$) | $\Delta=0.20$ | $\Delta=0.40$ | $\Delta=1.00$ |
+   |---:|---:|---:|---:|---:|---:|---:|
+   | `0.09` | — | — | `2.0369` (`1.80`, fails) | `2.2141` (`0.45`, fails) | `2.1801` (`0.23`, fails) | `1.6471` (`0.09`, fails) |
+   | `0.01` | **`1.544707`** | `1.546193` | `2.5437` (`0.20`, ok) | `2.5420` (`0.05`, ok) | `2.5274` (`0.025`, ok) | `2.4014` (`0.01`, fails $2.420$) |
+   | `0.001` | **`1.690356`** | `1.690370` | `2.6913` (`0.02`, ok) | `2.6890` (`0.005`, ok) | `2.6812` (`0.0025`, ok) | `2.6168` (`0.001`, ok) |
+   | `1e-4` | `1.768773` | `1.768774` | — | — | — | — |
+   | `1e-6` | `1.847906` | `1.847906` | — | — | — | — |
+
+   (Also at $\Delta = 0$: `x = 0.1` gives `1.210049` and `x = 0.05` gives `1.353865`.) Consequently, only **broad** spectra deep in the $k^3$ asymptotic regime ($k \ll \min(\Delta, e^{-3\Delta^2/2})\,k_*$) are bounded above $2.36$–$2.42$; **narrow or monochromatic** spectra ($k \gtrsim \Delta k_*$, including $\Delta = 0$) naturally achieve $n_{\mathrm{GW}} \approx 1.54$–$1.85$, squarely inside the NANOGrav 15-year $1\sigma$ slope interval `[1.3, 2.4]`.
 4. **Scale-invariant RD benchmark:** Evaluating the full 2D Kohri–Terada integral yields $x_c^2 \overline{\mathcal{P}_h}/A_\zeta^2 = 19.733039052654615$ ($\Omega_{\mathrm{GW}}/(c_g \Omega_r A_\zeta^2) = 0.8222099605272756$), verified independently by our C++ solver (`19.7334307449`) and consistent with `arXiv:2609.29078v1` (`19.7`).
 
 ### 3.1 Verified Primary-Literature Discrepancies
@@ -159,14 +172,14 @@ We evaluate the official **NANOGrav 15-year 14-frequency Hellings–Downs free-s
 
 Cross-checking `kernels_ng15.npz` (`arXiv:2609.29078v1`) revealed the crucial dilution-epoch distinction: `kernels_ng15` stores $x_c^2 \overline{I^2}$ evaluated at $\eta_c = 400/k_i$, so its prefactor is $c_g(\eta_c) \in [0.8087, 0.8406]$ (matching `flat_spectrum.npz` with `0.0000` max relative difference), **not** $c_g(\eta_k)$ at horizon crossing. For the RD baseline, the IR tail normalization is set by $c_g(T_k(f_*))$ (`arXiv:2609.29078v1` Sec. IV.B). At $\Delta = 0.4$, `QCD/RD` spans **`0.357–1.653`** at $f_* = 10$ nHz (`+49%` at `1.98` nHz, `-63%` at `27.7` nHz), **`0.789–1.264`** at $f_* = 31.6$ nHz, **`0.849–0.995`** at $f_* = 100$ nHz, and **`0.926–0.987`** at $f_* = 316$ nHz.
 
-- **Global MAP (RD kernel, NG15-HD):** $\Delta = 0.2$, $\log_{10} f_* = -7.35$, $\log_{10} A_\zeta = -1.32$, $\ln \mathcal{L}_{\max} = 0.9138$.
-- **Global MAP (QCD kernel, NG15-HD):** $\Delta = 0.2$, $\log_{10} f_* = -7.35$, $\log_{10} A_\zeta = -1.28$, $\ln \mathcal{L}_{\max} = 0.9575$.
+- **Global MAP (RD kernel, NG15-HD):** $\Delta = 0.2$, $\log_{10} f_* = -7.35$, $\log_{10} A_\zeta = -1.30$, $\ln \mathcal{L}_{\max} = 0.9143$ (`0.9138` on the 10,000-pt `ceffyl` grid).
+- **Global MAP (QCD kernel, NG15-HD):** $\Delta = 0.2$, $\log_{10} f_* = -7.35$, $\log_{10} A_\zeta = -1.28$, $\ln \mathcal{L}_{\max} = 0.9584$ (`0.9575` on the 10,000-pt `ceffyl` grid).
 - **QCD-minus-RD posterior-mean shifts (extending `arXiv:2609.29078v1` from BPL to log-normal):**
-  - $\Delta = 0.2$: $\Delta\log_{10} f_* = -0.0587$, $\Delta\log_{10} A_\zeta = -0.0271$, $\Delta\ln\mathcal{L} = +0.0437$.
-  - $\Delta = 0.4$: $\Delta\log_{10} f_* = -0.0358$, $\Delta\log_{10} A_\zeta = -0.0129$, $\Delta\ln\mathcal{L} = +0.0025$.
-  - $\Delta = 0.7$: $\Delta\log_{10} f_* = -0.0124$, $\Delta\log_{10} A_\zeta = +0.0009$, $\Delta\ln\mathcal{L} = +0.1181$.
-  - $\Delta = 1.0$: $\Delta\log_{10} f_* = +0.0094$, $\Delta\log_{10} A_\zeta = +0.0123$, $\Delta\ln\mathcal{L} = +0.1122$.
-  - $\Delta = 1.5$: $\Delta\log_{10} f_* = +0.0527$, $\Delta\log_{10} A_\zeta = +0.0313$, $\Delta\ln\mathcal{L} = +0.0402$.
+  - $\Delta = 0.2$: $\Delta\log_{10} f_* = -0.0587$, $\Delta\log_{10} A_\zeta = -0.0271$, $\Delta\ln\mathcal{L} = +0.0441$.
+  - $\Delta = 0.4$: $\Delta\log_{10} f_* = -0.0358$, $\Delta\log_{10} A_\zeta = -0.0129$, $\Delta\ln\mathcal{L} = +0.0020$.
+  - $\Delta = 0.7$: $\Delta\log_{10} f_* = -0.0124$, $\Delta\log_{10} A_\zeta = +0.0009$, $\Delta\ln\mathcal{L} = +0.1184$.
+  - $\Delta = 1.0$: $\Delta\log_{10} f_* = +0.0094$, $\Delta\log_{10} A_\zeta = +0.0123$, $\Delta\ln\mathcal{L} = +0.1125$.
+  - $\Delta = 1.5$: $\Delta\log_{10} f_* = +0.0527$, $\Delta\log_{10} A_\zeta = +0.0313$, $\Delta\ln\mathcal{L} = +0.0401$.
 
 For narrow bumps ($\Delta \lesssim 0.4$), the shift has the same negative sign as `arXiv:2609.29078v1` Eq. (32) (`-0.19, -0.09` for BPL), and smoothly reverses sign above $\Delta \approx 0.7$ where high-frequency suppression outweighs low-frequency enhancement.
 
@@ -179,24 +192,28 @@ Applying the Carr et al. (2017) bound $\int \psi(\ln M)/f_{\max,c}(M)\,d\ln M \l
 
 ### 5.3 Global Profile-Likelihood Tensions Across All 7 PBH Variants
 
-Profile tension is $\sigma = \sqrt{2(\ln\mathcal{L}_{\max} - \ln\mathcal{L}_{\mathrm{allowed}})}$. `obs` denotes simultaneous compliance with DM density, microlensing, LVK mergers, and accretion/dynamical limits. `n3s_obs` counts `(Delta, log10 f_*)` grid cells containing at least one `obs`-compliant point within `3 sigma` (`-2 Delta ln L <= 9`).
+Profile tension is $\sigma = \sqrt{2(\ln\mathcal{L}_{\max} - \max_{\log_{10} A \le u}\ln\mathcal{L})}$, strictly maximizing over the **entire** allowed amplitude interval $\log_{10} A \le u$ (revision 1 fixes an earlier script bug that evaluated only on the boundary $\log_{10} A = u$, which caused spurious inversions whenever the unconstrained peak lay below $u$, notably for `Legacy_Gaussian_PS_RD` and `Delta = 0.7`, and also fixes non-uniform first-step trapezoid/linear interpolation on `data/ng15_hd14_kde.npz`). Monotonicity $\sigma_{\mathrm{obs}} \ge \sigma_{f\le 1}$ now holds globally and at every $\Delta$ for all 7 variants and both kernels (asserted in both `scripts/joint_pta_pbh_analysis.py` and `verify.py`). `obs` denotes simultaneous compliance with DM density, microlensing, LVK mergers, and accretion/dynamical limits. `n3s_obs` counts `(Delta, log10 f_*)` grid cells containing at least one `obs`-compliant point within `3 sigma` (`-2 Delta ln L <= 9`).
 
 | PBH model / uncertainty variant | RD kernel: $f\le 1$ / `obs` | QCD kernel: $f\le 1$ / `obs` | `n3s_obs` (QCD) | Max $f_{\mathrm{PBH}}$ in `3σ` (QCD) |
 |---|---:|---:|---:|---:|
-| `RD_compaction_TS` (pure RD, threshold stat.) | `1.349σ` / `1.827σ` | `1.390σ` / `2.046σ` | 112 | `1.522e-02` |
+| `RD_compaction_TS` (pure RD, threshold stat.) | `1.349σ` / `1.827σ` | `1.390σ` / `2.045σ` | 112 | `1.522e-02` |
 | `QCD_compaction_TS_HYK` (Borsanyi `w` + HYK) | `1.421σ` / `1.982σ` | `1.444σ` / `2.166σ` | 109 | `1.522e-02` |
 | **`QCD_compaction_TS_MJY` (fiducial MJY23 dip)** | `1.699σ` / `2.213σ` | **`1.811σ` / `2.337σ`** | **89** | **`1.429e-02`** |
 | `QCD_compaction_TS_MJY_th_m5` (`-5%` threshold) | `2.163σ` / `2.616σ` | `2.259σ` / `2.837σ` | 13 | `9.252e-03` |
 | `QCD_compaction_TS_MJY_th_p5` (`+5%` threshold) | `1.364σ` / `1.876σ` | `1.350σ` / `2.040σ` | 137 | `1.522e-02` |
 | **`QCD_peaks_theory_MJY` (BBKS peak theory)** | `2.341σ` / `2.981σ` | **`2.562σ` / `3.163σ`** | **0** | **`0`** |
-| `Legacy_Gaussian_PS_RD` (naive `solve.cpp`-like) | `0.652σ` / `0.724σ` | `0.692σ` / `0.566σ` | 312 | `1.522e-02` |
+| `Legacy_Gaussian_PS_RD` (naive `solve.cpp`-like) | `0.000σ` / `0.723σ` | `0.000σ` / `0.565σ` | 312 | `1.522e-02` |
 
 **Key physical conclusions (within the stated partial-result scope):**
 1. **No `1σ` compatible region exists** in any physically consistent compaction model; even **`f_PBH = 1` dark matter** is excluded by microlensing + LVK across the entire PTA mass range (`f_PBH,max <= 1.52e-2` everywhere in `3σ`!).
-2. **Naive Gaussian-window linear Press–Schechter** (`Legacy_Gaussian_PS_RD`) **understates the tension by `1.6–2.6σ`** (`0.57–0.72σ` vs. `2.34–3.16σ`), explaining why uncalibrated analyses appear spuriously compatible.
+2. **Naive Gaussian-window linear Press–Schechter** (`Legacy_Gaussian_PS_RD`) **understates the tension by `1.5–2.6σ`** (`0.000σ` for $f\le 1$ and `0.565–0.723σ` for `obs`, vs. `1.70–2.56σ` and `2.21–3.16σ` in the fiducial compaction/peaks models), explaining why uncalibrated analyses appear spuriously compatible.
 3. **Where a marginal `2–3σ` region survives under threshold statistics** (`QCD_compaction_TS_MJY`), it concentrates at the **LIGO–OGLE crossover gap**: $\Delta \approx 0.1$–$0.2$, $\log_{10}(f_*/\mathrm{Hz}) \approx -7.8$ ($f_* \approx 15.8$ nHz), $\langle M_{\mathrm{PBH}} \rangle \approx 0.7$–$1.0\,M_\odot$, $\log_{10} A_\zeta \approx -1.85$, with allowed dark-matter fraction **$f_{\mathrm{PBH}} \lesssim 8.4\times 10^{-3}$** at best fit (`<= 1.43e-2` across all `3σ` points). Across $\Delta \in [0.2, 1.5]$, tension stays in `2.47–2.86σ` (`f_max` in `3.4e-3` to `1.28e-2`).
 4. **Switching from threshold statistics to BBKS peak theory pushes the entire Gaussian log-normal parameter space past `3σ`** (`3.163σ`, `0` surviving grid cells at `3σ`). Thus, **the survival of a `2–3σ` sub-percent PBH window is directly sensitive to the unresolved peak-theory vs. threshold-statistics ambiguity** — quantitatively confirming why `PC-003182` remains partially resolved!
-5. **Non-Gaussianity sensitivity at $\Delta = 0.4$ (QCD kernel, `f_PBH <= 1`):** Gaussian (`3.543σ`, $\log_{10} A = -1.6011$ at $f_* = 10^{-7}$ Hz); quasi-inflection-point $\beta = 3$ (`3.671σ`, `-1.8595`); curvaton $r_{\mathrm{dec}} = 0.9$ (`2.108σ`, `-1.4067`); quadratic $f_{\mathrm{NL}} = -1$ (`1.903σ`, `-1.3939`); quadratic $f_{\mathrm{NL}} = -2$ (`1.202σ`, `-1.3499`), qualitatively reproducing `arXiv:2306.17149v3`.
+5. **Non-Gaussianity sensitivity at $\Delta = 0.4$ (QCD kernel, `f_PBH <= 1`, true $\log_{10} A \le u$ max):** Gaussian (`3.090σ`, interior best $\log_{10} A = -1.7600$ at $f_* = 10^{-8}$ Hz, vs. `3.543σ` boundary-only pre-revision); quasi-inflection-point $\beta = 3$ (`3.671σ`, `-1.8595`); curvaton $r_{\mathrm{dec}} = 0.9$ (`2.107σ`, `-1.4067`); quadratic $f_{\mathrm{NL}} = -1$ (`1.902σ`, `-1.3939`); quadratic $f_{\mathrm{NL}} = -2$ (`1.201σ`, `-1.3499`), qualitatively reproducing `arXiv:2306.17149v3`.
+
+### 5.4 Reproducibility of Certifications and Joint Analysis
+
+Revision 1 bundles all analysis and certification scripts under `scripts/` (`audit_archive.py`, `theorems_cert.py`, `joint_pta_pbh_analysis.py`) together with `data/pbh_mf_grid.json` and exact provenance/checksums in `data/external_sources.json`. Because `gfranciolini/QCD-SIGW` carries `LGPL-3.0` + extra conditions, its two kernel tables (`data/kernels_ng15.npz`, SHA-256 `dd64f5e5...`, git blob `0463e74f...`; `data/flat_spectrum.npz`, SHA-256 `df3fc9d5...`, git blob `b7aaeb94...`) are fetched externally at pinned commit `e9898f1542579b08c5429a12a0007c2fa5d9ca94` and verified by SHA-256 inside `scripts/joint_pta_pbh_analysis.py` before computing `data/joint_analysis.json`.
 
 ---
 
